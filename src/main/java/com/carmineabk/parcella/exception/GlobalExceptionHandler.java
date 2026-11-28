@@ -3,6 +3,7 @@ package com.carmineabk.parcella.exception;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.*;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
@@ -15,6 +16,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import jakarta.persistence.EntityNotFoundException;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
@@ -33,9 +35,48 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(pd);
     }
 
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        String field = fieldOf(ex);
+        if (field == null) {
+            // broken JSON syntax or no field to point at: keep Spring's 400
+            return super.handleHttpMessageNotReadable(ex, headers, status, request);
+        }
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, "Validation failed");
+        pd.setTitle("Validation failed");
+        pd.setProperty("errors", Map.of(field, List.of("Invalid value")));
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(pd);
+    }
+
+    /** Dotted path of the field Jackson failed on (for example "pickup.lat"), or null if there isn't one. */
+    private static String fieldOf(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof tools.jackson.core.JacksonException je) {
+                String path = je.getPath().stream()
+                        .map(tools.jackson.core.JacksonException.Reference::getPropertyName)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.joining("."));
+                if (!path.isEmpty()) {
+                    return path;
+                }
+            }
+        }
+        return null;
+    }
+
     @ExceptionHandler(ConflictException.class)
     ResponseEntity<ProblemDetail> conflict(ConflictException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+    }
+
+    @ExceptionHandler(RequestValidationException.class)
+    ResponseEntity<ProblemDetail> invalidRequest(RequestValidationException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, "Validation failed");
+        pd.setTitle("Validation failed");
+        pd.setProperty("errors", ex.getErrors());
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(pd);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

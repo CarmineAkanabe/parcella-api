@@ -158,6 +158,10 @@
     								<artifactId>spring-boot-configuration-processor</artifactId>
 								</path>
 							</annotationProcessorPaths>
+							<compilerArgs>
+								<arg>-Amapstruct.defaultComponentModel=spring</arg>
+								<arg>-Amapstruct.unmappedTargetPolicy=ERROR</arg>
+							</compilerArgs>
 						</configuration>
 					</execution>
 					<execution>

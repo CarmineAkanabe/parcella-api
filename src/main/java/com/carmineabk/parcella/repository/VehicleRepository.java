@@ -22,6 +22,8 @@ public interface VehicleRepository extends JpaRepository<Vehicle, UUID> {
 
     boolean existsByDriverId(UUID driverId);
 
+    Optional<Vehicle> findByDriverIdAndActiveTrue(UUID driverId);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Vehicle v set v.active = false where v.driver.id = :driverId and v.active = true")
     int deactivateAllFor(@Param("driverId") UUID driverId);

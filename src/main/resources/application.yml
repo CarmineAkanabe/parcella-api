@@ -23,3 +23,10 @@ parcella:
     frontend-url: ${FRONTEND_URL}
   upload:
     dir: ${UPLOAD_DIR}
+  pricing:
+    base-fee: ${PARCELLA_PRICING_BASE_FEE:500}
+    rate-per-km: ${PARCELLA_PRICING_RATE_PER_KM:100}
+    size-modifiers:
+      SMALL: ${PARCELLA_PRICING_SIZE_SMALL:0}
+      MEDIUM: ${PARCELLA_PRICING_SIZE_MEDIUM:300}
+      LARGE: ${PARCELLA_PRICING_SIZE_LARGE:800}

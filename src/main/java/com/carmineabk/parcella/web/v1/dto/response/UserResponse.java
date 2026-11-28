@@ -5,6 +5,7 @@ import com.carmineabk.parcella.domain.entity.Location;
 import com.carmineabk.parcella.domain.entity.User;
 import com.carmineabk.parcella.domain.enums.AvailabilityStatus;
 import com.carmineabk.parcella.domain.enums.VerificationStatus;
+import com.carmineabk.parcella.web.v1.mapper.AvatarUrls;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -16,8 +17,13 @@ public record UserResponse(
         LocationResponse registeredLocation, Instant createdAt, DriverInfo driver,
         String avatarUrl) {
 
-    public record DriverInfo(VerificationStatus verificationStatus, AvailabilityStatus availabilityStatus,
-                         BigDecimal averageRating, BigDecimal trustScore, String verificationNote) {}
+    public record DriverInfo(
+        VerificationStatus verificationStatus,
+        AvailabilityStatus availabilityStatus,
+        BigDecimal averageRating,
+        BigDecimal trustScore,
+        String verificationNote,
+        boolean licenseUploaded) {}
 
     public static UserResponse from(User u) {
         Location loc = u.getRegisteredLocation();
@@ -26,17 +32,10 @@ public record UserResponse(
         DriverInfo driverInfo = null;
         if (u instanceof Driver d) {
            driverInfo = new DriverInfo(d.getVerificationStatus(), d.getAvailabilityStatus(),
-                d.getAverageRating(), d.getTrustScore(), d.getVerificationNote());
+                d.getAverageRating(), d.getTrustScore(), d.getVerificationNote(), d.getLicenseImage() != null && !d.getLicenseImage().isBlank());
         }
         return new UserResponse(u.getId(), u.getRole().name(), u.getFullName(), u.getEmail(),
                 u.getPaymentPhoneNumber(), u.getPreferredContactNumber(),
-                locationResponse, u.getCreatedAt(), driverInfo, avatarUrlFor(u));
-    }
-
-    /** Path relative to the API base URL; ?v= busts the browser cache when the picture changes. */
-    private static String avatarUrlFor(User u) {
-        String path = u.getAvatarImage();
-        if (path == null) return null;
-        return "/users/" + u.getId() + "/avatar?v=" + Integer.toHexString(path.hashCode());
+                locationResponse, u.getCreatedAt(), driverInfo, AvatarUrls.of(u.getId(), u.getAvatarImage()));
     }
 }
